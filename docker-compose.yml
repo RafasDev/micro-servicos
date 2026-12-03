@@ -1,0 +1,36 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "15672:15672"   # painel web (login: guest / guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  catalogo-service:
+    build: ./catalogo
+    ports:
+      - "8081:8081"
+
+  pedido-service:
+    build: ./pedido
+    ports:
+      - "8082:8082"
+    environment:
+      CATALOGO_URL: http://catalogo-service:8081
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      catalogo-service:
+        condition: service_started
+
+  notificacao-service:
+    build: ./notificacao
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
